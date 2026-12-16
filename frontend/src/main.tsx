@@ -23,6 +23,13 @@ const Executions = lazy(() => modules().then((mod) => ({ default: mod.Executions
 const Defects = lazy(() => modules().then((mod) => ({ default: mod.Defects })))
 const DataQuality = lazy(() => modules().then((mod) => ({ default: mod.DataQuality })))
 const Administration = lazy(() => modules().then((mod) => ({ default: mod.Administration })))
+const ops = () => import('./features/workspace/Operations')
+const Projects = lazy(() => ops().then((mod) => ({ default: mod.Projects })))
+const AITesting = lazy(() => ops().then((mod) => ({ default: mod.AIWorkspace })))
+const AIAnalysis = lazy(() => ops().then((mod) => ({ default: () => <mod.AIWorkspace analysis /> })))
+const Performance = lazy(() => ops().then((mod) => ({ default: mod.Performance })))
+const Monitoring = lazy(() => ops().then((mod) => ({ default: mod.Monitoring })))
+const Reports = lazy(() => ops().then((mod) => ({ default: mod.Reports })))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 
 function Gate() {
@@ -44,6 +51,12 @@ function App() {
     <Suspense fallback={<div className="route-loading"><LoadingSkeleton /></div>}>
       <Routes><Route path="/" element={<Landing />} /><Route path="/login" element={<Login />} />
         <Route path="/dashboard" element={<Gate />}>
+          <Route path="projects" element={<Projects />} />
+          <Route path="ai-testing" element={<AITesting />} />
+          <Route path="ai-analysis" element={<AIAnalysis />} />
+          <Route path="performance" element={<Performance />} />
+          <Route path="monitoring" element={<Monitoring />} />
+          <Route path="reports" element={<Reports />} />
           <Route path="test-cases" element={<TestCases />} />
           <Route path="test-suites" element={<TestSuites />} />
           <Route path="test-plans" element={<TestPlans />} />

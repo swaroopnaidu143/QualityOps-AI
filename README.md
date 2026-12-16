@@ -1,106 +1,120 @@
 # QualityOps AI
 
-QualityOps AI is a portfolio platform for controlled test automation, API validation, database quality checks, infrastructure monitoring, defect workflows, and AI-assisted failure analysis. It addresses fragmented QA workflows by organizing projects, test specifications, plans, execution history, and access controls behind one auditable backend.
+**QualityOps AI is a test automation, API validation, data quality, and infrastructure monitoring platform.** It brings test specifications, controlled test runs, failure evidence, and defect follow-up into one workspace.
 
-## Current implementation
+Built by Palli Satya Swaroop Naidu.
 
-**Stage 1** is complete: FastAPI foundation, PostgreSQL and Redis Compose infrastructure, configuration, Alembic, and project/environment models.
+## The problem
 
-**Stage 2** adds Argon2 password authentication, JWT access tokens, rotating HttpOnly refresh cookies, session revocation, roles and project membership, recruiter demo isolation, audit events, user administration, test case/suite/plan management, versioned case history, and read-only stored run metrics. No browser/API/database execution engine, frontend, public registration, or deployment is included.
+A failed test is often split across a CI log, a screenshot folder, and a defect tracker. QualityOps ties the execution, result, and permitted evidence together. The controlled QualityShop example detects a checkout that returned **$900 instead of $800**. The corrected path returns **$800**. Repeat assertion failures can update one defect while preserving the history.
 
-## Technology and architecture
+## What is included
 
-Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2.x, Alembic, PostgreSQL 16, Redis 7, PyJWT, Argon2, Pytest, and Ruff.
+- React and TypeScript workspace with project, test case, suite, plan, result, defect, and administration views.
+- FastAPI, PostgreSQL, Redis, and Celery for scoped execution, retry, cancellation, and result persistence.
+- Controlled HTTPX API checks, Chromium automation, PostgreSQL rule checks, and a bounded Locust workload.
+- AI assisted test drafts and failure hypotheses with an explicitly labeled deterministic fallback. Engineers review suggestions before draft cases are created.
+- Private Prometheus and Grafana monitoring, plus scoped CSV and HTML reports.
+- A password-free recruiter workspace with separate synthetic records and sanitized copies of verified historical results.
+
+## Architecture
 
 ```mermaid
 flowchart LR
-    Browser[Frontend / recruiter browser] -->|Bearer access token| API[FastAPI]
-    API --> Auth[Authentication and RBAC]
-    Auth --> PG[(PostgreSQL)]
-    API --> Cases[Test cases, suites, plans]
-    Cases --> PG
-    API --> History[Read-only execution history]
-    History --> PG
-    API --> Redis[(Redis rate limits)]
-    Audit[Audit logger] --> PG
-    Alembic[Alembic migrations] --> PG
-    Compose[Docker Compose] --> PG
-    Compose --> Redis
+    UI[React workspace] --> API[FastAPI]
+    API --> PG[(PostgreSQL)]
+    API --> Redis[(Redis)]
+    PG --> Dispatcher[Durable dispatcher]
+    Dispatcher --> Redis
+    Redis --> Workers[Celery general and Chromium workers]
+    Workers --> Shop[Private QualityShop]
+    Shop --> Retail[(Isolated sample database)]
+    Workers --> PG
+    Workers --> Artifacts[Private evidence storage]
+    API --> AI[Offline rules or configured LLM]
+    Monitor[Private Prometheus] --> API
+    Grafana[Private Grafana] --> Monitor
 ```
 
-See [authentication architecture](docs/architecture/authentication.md), [database architecture](docs/architecture/database.md), and [Stage 2 API reference](docs/api/stage-02.md).
+```mermaid
+erDiagram
+    PROJECTS ||--o{ TEST_CASES : contains
+    TEST_CASES ||--o{ TEST_CASE_VERSIONS : snapshots
+    PROJECTS ||--o{ TEST_SUITES : defines
+    PROJECTS ||--o{ TEST_PLANS : defines
+    TEST_SUITES ||--o{ TEST_RUNS : executed
+    TEST_RUNS ||--o| EXECUTION_JOBS : queues
+    TEST_RUNS ||--o{ TEST_RESULTS : records
+    TEST_RUNS ||--o{ TEST_ARTIFACTS : references
+    TEST_RUNS ||--o| PERFORMANCE_MEASUREMENTS : measures
+    PROJECTS ||--o{ DEFECTS : tracks
+    DEFECTS ||--o{ DEFECT_HISTORY : preserves
+    PROJECTS ||--o{ INSIGHTS : stores
+    TEST_RESULTS o|--o{ INSIGHTS : informs
+```
 
-## Windows setup
+## Run locally
 
-From PowerShell at `C:\Users\swaro\QualityOpsAI`:
+Requires Windows PowerShell, Python 3.12, Node.js 24 or newer, npm, and Docker Desktop with Linux containers. From the repository root:
 
 ```powershell
 .\scripts\setup.ps1
-.\scripts\start-infra.ps1
-& .\.venv\Scripts\python.exe -m alembic upgrade head
+.\scripts\setup-stage3.ps1
+.\scripts\start-frontend.ps1 -Demo
 ```
 
-The setup script uses the existing `.venv`. Docker starts only this repository’s PostgreSQL and Redis services on loopback host ports 5433 and 6380. Persistent volumes are project-specific. The application uses localhost endpoints; the optional Compose backend uses container service discovery.
-
-## Environment and administrator bootstrap
-
-Review `.env.example`; keep real values in the ignored project-root `.env`. PostgreSQL, Redis, and JWT signing secrets are generated locally and existing non-empty values are preserved. Never commit or print `.env`.
-
-Create the first administrator with a hidden interactive password prompt:
+Open [the local website](http://127.0.0.1:5174), or use [Swagger](http://127.0.0.1:8100/docs). **Explore Live Demo** needs no account.
 
 ```powershell
-& .\.venv\Scripts\python.exe -m backend.app.scripts.create_admin
+# Start queue workers for engineering execution
+.\scripts\start-workers.ps1
+
+# Run the controlled checkout workflow
+.\scripts\demo-execution.ps1
+
+# Optional bounded performance verification and private monitoring
+.\scripts\verify-performance-release.ps1
+.\scripts\start-monitoring.ps1
 ```
 
-There is no default administrator or public registration endpoint. The administrator bootstrap is idempotent and does not reset existing credentials.
+To show monitoring history in the host API workspace, set `MONITORING_TARGET=host` for a new backend process before starting it. The monitoring replica, Prometheus, and Grafana bind to loopback. The JSON metric snapshot stays useful on a hosted portfolio even when local workers are offline.
 
-## Start and verify
+Use [the deployment guide](docs/deployment/portfolio.md) for Railway variables, local Compose, network layout, and approval prerequisites. Use [the verification notes](docs/PROGRESS.md) for measured results and the [career guide](docs/CAREER.md) for a demo script and interview preparation.
 
-```powershell
-& .\.venv\Scripts\python.exe -m alembic upgrade head
-.\scripts\start-backend.ps1
-```
+## Verified examples
 
-The local API listens at `http://127.0.0.1:8100`. Swagger UI is at [http://127.0.0.1:8100/docs](http://127.0.0.1:8100/docs); ReDoc is at [http://127.0.0.1:8100/redoc](http://127.0.0.1:8100/redoc).
+| Evidence | Recorded result |
+| --- | ---: |
+| Backend regression | 174 passed, 85% line coverage |
+| API automation scenarios | 38 passed |
+| Chromium scenarios | 22 passed |
+| Historical and operational quality rules | 25 |
+| UCI source rows reconciled | 541,909 |
+| Candidate duplicate groups and extra rows | 4,881 groups and 5,270 extra rows |
+| Missing customer IDs | 135,080 |
+| QualityShop catalog performance | 26 requests, 0 errors, 2 users, 77 ms p95 |
 
-Run automated checks against the isolated `qualityops_test` database:
+These are local engineering measurements, not production traffic. Independent changes and release verification are recorded in the progress notes.
 
-```powershell
-& .\.venv\Scripts\python.exe -m pip check
-& .\.venv\Scripts\python.exe -m pytest -q
-& .\.venv\Scripts\python.exe -m pytest --cov=backend.app --cov-report=term-missing
-& .\.venv\Scripts\python.exe -m ruff check backend
-& .\.venv\Scripts\python.exe -m ruff format --check backend
-```
+## Security and trade-offs
 
-To seed local synthetic recruiter content, first create an admin, then explicitly enable the feature for the seeding command only:
+- Access tokens stay in memory. Refresh credentials use rotating HttpOnly cookies, with Secure required outside development. Production cookie endpoints require an exact HTTPS origin.
+- Project membership and roles are enforced by the API. Demo principals can read only their designated workspace and published examples.
+- Workers run a fixed catalog against a private sample target. Reporter endpoints enforce scope, escapes, and spreadsheet formula handling.
+- External model requests carry predefined descriptors or result categories. Raw requirements, evidence, identifiers, and credentials stay out of requests. Hypotheses require independent verification.
+- The public portfolio builds one same-origin frontend/API image. PostgreSQL and Redis remain private. Heavy workers, browser dependencies, the workbook, and monitoring can stay local. Hosted recruiter charts read reviewed aggregates.
+- A full workbook COPY replay and a forced worker crash remain unverified. A bounded 5,000-row replay and live recovery from an injected expired lease were verified.
 
-```powershell
-$env:DEMO_ENABLED = 'true'
-& .\.venv\Scripts\python.exe -m backend.app.scripts.seed_demo
-Remove-Item Env:DEMO_ENABLED
-```
+## Dataset attribution
 
-The demo endpoint remains disabled by default until `DEMO_ENABLED=true` is explicitly configured. Synthetic run history is labeled and separated from actual execution metrics. Demo sessions are read-only, viewer-equivalent, and scoped to the designated demo project.
+Chen, D. (2015). *Online Retail*. UCI Machine Learning Repository. DOI [10.24432/C5BW33](https://doi.org/10.24432/C5BW33). License: CC BY 4.0. The original workbook remains outside the repository. Historical anomalies are retained and reported.
 
-## API overview
+## Screenshots
 
-| Area | Main endpoints |
-|---|---|
-| Health | `/health`, `/api/v1/health/ready`, `/api/v1/health/live`, `/api/v1/version` |
-| Authentication | `/api/v1/auth/login`, `/refresh`, `/logout`, `/logout-all`, `/me`, `/demo` |
-| Users and audit | `/api/v1/users`, `/api/v1/audit-logs` |
-| Projects | `/api/v1/projects` and `/api/v1/projects/{project_id}` |
-| Test definitions | `/api/v1/test-cases`, `/api/v1/test-suites`, `/api/v1/test-plans` |
-| History and summary | `/api/v1/test-runs`, `/api/v1/dashboard/summary` |
+![QualityOps AI recruiter dashboard](docs/screenshots/dashboard.png)
 
-Access control, roles, filters, response semantics, and full endpoint methods are documented in [docs/api/stage-02.md](docs/api/stage-02.md).
+- [Landing page](docs/screenshots/landing.png), [execution history](docs/screenshots/executions.png), and [defects](docs/screenshots/defects.png)
+- [Data quality findings](docs/screenshots/data-quality.png), [performance results](docs/screenshots/performance.png), and [private monitoring](docs/screenshots/monitoring.png)
+- [AI test drafts](docs/screenshots/ai-testing.png) and [failure analysis](docs/screenshots/ai-analysis.png)
 
-## Known limitations and roadmap
-
-Stored environment URLs are inert metadata; no API call triggers a network request to them. Stage 2 does not start test runs and does not evaluate steps as code or SQL. Demo content is synthetic. The frontend, UI/API/database/performance engines, background workers, AI integration, monitoring dashboards, CI/CD and deployment remain future stages. Public deployment is not enabled.
-# Stage 3 local automation
-
-Stage 3 adds the isolated QualityShop sample store, HTTPX API automation, Chromium Playwright UI automation, PostgreSQL data-quality rules, evidence reports and trusted result persistence. Start the local sample with `./scripts/start-sample-app.ps1`; run core checks with `./scripts/verify-stage3.ps1`. Swagger is at `http://127.0.0.1:8200/docs`.
-
-UCI Online Retail ingestion is explicitly separate: `./scripts/import-retail-data.ps1 -FullDataset`. The workbook is expected at `C:\Users\swaro\QualityOpsAI-Datasets\raw\online_retail\Online Retail.xlsx`; it is read-only and excluded from Git and Docker context. Attribution: Chen (2015), UCI Machine Learning Repository, DOI 10.24432/C5BW33, CC BY 4.0. See [Stage 3 testing](docs/testing/stage-03.md) and [automation architecture](docs/architecture/automation.md).
+See the [recruiter demonstration guide](docs/recruiter-demo.md) for the walkthrough.

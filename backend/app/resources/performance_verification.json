@@ -1,0 +1,17 @@
+{
+  "recorded_at": "2026-12-16T15:37:48.089286+00:00",
+  "metrics": {
+    "profile": "qualityshop-read-smoke-v1",
+    "requests": 26,
+    "errors": 0,
+    "concurrent_users": 2,
+    "duration_seconds": 12.092,
+    "requests_per_second": 2.15,
+    "average_ms": 17.703,
+    "p50_ms": 11.0,
+    "p95_ms": 77.0,
+    "p99_ms": 91.7444799997611,
+    "error_rate_percent": 0.0,
+    "throughput_bytes_per_second": 3765.052
+  }
+}

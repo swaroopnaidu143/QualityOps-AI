@@ -2,6 +2,7 @@
 
 import json
 import os
+import subprocess
 import sys
 from decimal import Decimal
 from pathlib import Path
@@ -61,6 +62,26 @@ def pytest_results(runner):
 
 
 def run(runner):
+    if runner == Runner.PERFORMANCE:
+        from backend.app.schemas.performance import PerformanceStats
+
+        measured = subprocess.run(
+            [sys.executable, "-m", "automation.performance"],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=True,
+        )
+        stats = PerformanceStats.model_validate_json(measured.stdout)
+        row = observation(
+            stats.profile,
+            "FAILED" if stats.errors else "PASSED",
+            "Zero request errors",
+            f"{stats.errors} errors across {stats.requests} requests",
+            "PERFORMANCE" if stats.errors else None,
+            round(stats.duration_seconds * 1000),
+        )
+        return [{**row, "performance": stats.model_dump()}]
     if runner in (Runner.API, Runner.BROWSER):
         return pytest_results(runner)
     if runner == Runner.DATABASE:
@@ -116,7 +137,7 @@ def main():
         try:
             with ShopSession() as db:
                 db.execute(text("SELECT 1"))
-            if runner in (Runner.API, Runner.BROWSER):
+            if runner in (Runner.API, Runner.BROWSER, Runner.PERFORMANCE):
                 response = httpx.get(f"{TARGET}/health", timeout=4, trust_env=False)
                 if response.status_code >= 500:
                     return 75

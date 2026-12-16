@@ -22,3 +22,7 @@ reports
 artifacts
 coverage.xml
 .coverage
+
+**/node_modules
+**/dist
+**/.env.local

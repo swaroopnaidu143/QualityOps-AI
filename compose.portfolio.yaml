@@ -1,0 +1,17 @@
+services:
+  backend:
+    ports: !reset []
+    environment:
+      APP_ENV: production
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-}
+      WORKER_EXECUTION_ENABLED: "false"
+  frontend:
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    networks: [qualityops]
+    ports:
+      - "127.0.0.1:8080:8080"
+    restart: unless-stopped
+    depends_on: [backend]

@@ -2,7 +2,8 @@
 
 from functools import lru_cache
 from pathlib import Path
-from urllib.parse import quote
+from typing import Literal
+from urllib.parse import quote, urlsplit
 
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -52,6 +53,32 @@ class Settings(BaseSettings):
     rate_limit_window_seconds: int = Field(60, ge=10, le=3600, alias="RATE_LIMIT_WINDOW_SECONDS")
     compose_project_name: str = Field("qualityopsai", alias="COMPOSE_PROJECT_NAME")
     ai_enabled: bool = Field(False, alias="AI_ENABLED")
+    ai_provider: Literal["offline", "openai", "gemini"] = Field("offline", alias="AI_PROVIDER")
+    ai_model: str = Field("gpt-4o-mini", min_length=1, max_length=100, alias="AI_MODEL")
+    ai_api_key: SecretStr = Field(SecretStr(""), alias="AI_API_KEY")
+    ai_timeout_seconds: float = Field(10, ge=2, le=20, alias="AI_TIMEOUT_SECONDS")
+    public_origin: str = Field("", alias="PUBLIC_ORIGIN")
+    monitoring_target: Literal["off", "host", "compose"] = Field("off", alias="MONITORING_TARGET")
+    worker_execution_enabled: bool = Field(True, alias="WORKER_EXECUTION_ENABLED")
+
+    @field_validator("public_origin")
+    @classmethod
+    def validate_public_origin(cls, value: str) -> str:
+        if not value:
+            return ""
+        url = urlsplit(value)
+        if (
+            url.scheme != "https"
+            or not url.hostname
+            or url.username
+            or url.password
+            or url.path
+            or url.query
+            or url.fragment
+        ):
+            raise ValueError("PUBLIC_ORIGIN must be an exact HTTPS origin")
+        return value
+
     log_level: str = Field("INFO", alias="LOG_LEVEL")
 
     @field_validator("app_env")
@@ -90,6 +117,8 @@ class Settings(BaseSettings):
 
     @property
     def cors_origins(self) -> list[str]:
+        if self.app_env != "development":
+            return [self.public_origin] if self.public_origin else []
         return [f"http://localhost:{self.frontend_port}", f"http://127.0.0.1:{self.frontend_port}"]
 
 

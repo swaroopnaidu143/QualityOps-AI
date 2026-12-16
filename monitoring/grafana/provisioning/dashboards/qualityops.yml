@@ -1,0 +1,10 @@
+apiVersion: 1
+providers:
+  - name: QualityOps
+    orgId: 1
+    folder: QualityOps
+    type: file
+    disableDeletion: true
+    editable: false
+    options:
+      path: /var/lib/grafana/dashboards

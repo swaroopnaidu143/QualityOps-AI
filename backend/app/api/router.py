@@ -2,7 +2,21 @@
 
 from fastapi import APIRouter
 
-from backend.app.api.routes import audit_logs, auth, dashboard, defects, executions, health, projects, showcase, users
+from backend.app.api.routes import (
+    audit_logs,
+    auth,
+    dashboard,
+    defects,
+    executions,
+    health,
+    insights,
+    monitoring,
+    performance,
+    projects,
+    reports,
+    showcase,
+    users,
+)
 from backend.app.api.routes.execution_history import router as execution_router
 from backend.app.api.routes.test_cases import router as cases_router
 from backend.app.api.routes.test_collections import router as collections_router
@@ -21,5 +35,9 @@ for child in (
     defects.router,
     dashboard.router,
     showcase.router,
+    insights.router,
+    performance.router,
+    monitoring.router,
+    reports.router,
 ):
     api_router.include_router(child)

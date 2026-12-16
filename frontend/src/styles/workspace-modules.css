@@ -57,3 +57,6 @@
   .module-panel .table-scroll td, .module-detail .table-scroll td { display: table-cell; padding: 8px; }
   .module-panel .table-scroll td::before, .module-detail .table-scroll td::before { content: none; }
 }
+
+.sidebar nav { overflow-y: auto; min-height: 0; }
+.sidebar-foot { flex-shrink: 0; }

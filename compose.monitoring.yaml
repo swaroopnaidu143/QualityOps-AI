@@ -1,0 +1,54 @@
+services:
+  monitor-backend:
+    profiles: ["monitoring"]
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    env_file: .env
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      MONITORING_TARGET: compose
+      WORKER_EXECUTION_ENABLED: "false"
+    networks: [qualityops, monitoring]
+    restart: unless-stopped
+    ports: ["127.0.0.1:8101:8100"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+  prometheus:
+    profiles: ["monitoring"]
+    image: prom/prometheus:v3.11.1
+    restart: unless-stopped
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus", "--storage.tsdb.retention.time=7d"]
+    ports: ["127.0.0.1:9091:9090"]
+    networks: [monitoring]
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - monitoring_history:/prometheus
+  grafana:
+    profiles: ["monitoring"]
+    image: grafana/grafana:12.3.6
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_admin_password
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    secrets: [grafana_admin_password]
+    networks: [monitoring]
+    ports: ["127.0.0.1:3001:3000"]
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/qualityops.json:/var/lib/grafana/dashboards/qualityops.json:ro
+networks:
+  monitoring: {}
+volumes:
+  monitoring_history: {}
+  grafana_data: {}
+secrets:
+  grafana_admin_password:
+    environment: QUALITYOPS_GRAFANA_PASSWORD

@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from backend.app.core.config import get_settings
 from backend.app.db.session import get_db
 from backend.app.models.execution import ExecutionJob, JobStatus, Runner, WorkerHeartbeat
 from backend.app.models.project import Project, ProjectStatus
@@ -83,6 +84,8 @@ def serialize_job(job, run):
 
 
 def enqueue(db, actor, data, key, retry_of=None):
+    if not get_settings().worker_execution_enabled:
+        raise HTTPException(503, "Execution is disabled on this deployment")
     ensure_project_access(db, actor, data.project_id, write=True)
     if data.runner in DEMO_RUNNERS and os.environ.get("QUALITYOPS_CONTROLLED_DEMO") != "1":
         raise HTTPException(403, "Controlled checkout demonstration is disabled")

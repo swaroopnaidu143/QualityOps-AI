@@ -16,7 +16,7 @@ interface Result { id: string; status: string; test_case_snapshot: { scenario?: 
 interface Suite { id: string; name: string }
 interface RecordedRun { id: string; engine_type: string; status: string; created_at: string; duration_ms: number | null; total_tests: number }
 const statuses = ['QUEUED', 'RUNNING', 'PASSED', 'FAILED', 'ERROR', 'CANCELLED', 'TIMED_OUT']
-const approved = ['API', 'BROWSER', 'DATABASE'] as const
+const approved = ['API', 'BROWSER', 'DATABASE', 'PERFORMANCE'] as const
 type Runner = typeof approved[number]
 const resultColumns = ['Scenario', 'Status', 'Expected', 'Actual', 'Duration']
 

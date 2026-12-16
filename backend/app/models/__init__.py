@@ -5,6 +5,7 @@ from backend.app.models.audit_log import AuditLog
 from backend.app.models.auth_session import AuthRefreshTokenHistory, AuthSession, SessionType
 from backend.app.models.data_quality import DataQualityResult, DataQualityRule
 from backend.app.models.execution import Defect, DefectHistory, ExecutionJob, WorkerHeartbeat
+from backend.app.models.insights import Insight, PerformanceMeasurement
 from backend.app.models.project import Project, ProjectStatus
 from backend.app.models.project_membership import ProjectMembership
 from backend.app.models.test_artifact import TestArtifact
@@ -27,6 +28,8 @@ __all__ = [
     "Defect",
     "DefectHistory",
     "ExecutionJob",
+    "Insight",
+    "PerformanceMeasurement",
     "WorkerHeartbeat",
     "ApiTestConfiguration",
     "AuthRefreshTokenHistory",

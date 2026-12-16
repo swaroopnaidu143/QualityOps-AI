@@ -10,10 +10,12 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.app.api.router import api_router
+from backend.app.api.routes.monitoring import internal
 from backend.app.core.config import Settings, get_settings
 from backend.app.core.exceptions import install_exception_handlers
 from backend.app.core.logging import configure_logging
 from backend.app.db.session import engine
+from backend.app.monitoring.metrics import observe
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -53,7 +55,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         request.state.request_id = request_id
         started = time.perf_counter()
         response = await call_next(request)
-        duration_ms = round((time.perf_counter() - started) * 1000, 2)
+        elapsed = time.perf_counter() - started
+        if not request.url.path.startswith("/internal/"):
+            observe(response.status_code, elapsed)
+        duration_ms = round(elapsed * 1000, 2)
         response.headers["X-Request-ID"] = request_id
         response.headers["X-Process-Time-MS"] = str(duration_ms)
         logging.getLogger("qualityops.requests").info(
@@ -78,6 +83,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def root_health() -> dict[str, str]:
         return {"status": "ok", "app": settings.app_name, "version": settings.app_version}
 
+    application.include_router(internal)
     application.include_router(api_router, prefix=settings.api_prefix)
     return application
 

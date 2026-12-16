@@ -1,9 +1,9 @@
-﻿FROM python:3.12.10-slim
+FROM python:3.12.10-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
 WORKDIR /app
 RUN groupadd --system app && useradd --system --gid app --create-home app
 COPY requirements.txt .
-RUN python -m pip install --no-cache-dir -r requirements.txt
+RUN python -m pip install pip==26.3.1 && python -m pip install --no-cache-dir -r requirements.txt
 COPY backend ./backend
 COPY alembic.ini .
 COPY alembic ./alembic

@@ -11,8 +11,10 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 
 from backend.app.models.execution import Defect, DefectHistory, ExecutionJob, JobStatus
+from backend.app.models.insights import PerformanceMeasurement
 from backend.app.models.test_artifact import TestArtifact
 from backend.app.models.test_run import ResultStatus, RunStatus, TestResult, TestRun
+from backend.app.schemas.performance import PerformanceStats
 
 LEASE_SECONDS = 30
 MAX_ATTEMPTS = 3
@@ -134,6 +136,9 @@ def persist_results(db, job, rows):
     db.add(artifact)
     outcomes = set()
     for row in rows:
+        if job.runner == "PERFORMANCE" and "performance" in row:
+            measured = PerformanceStats.model_validate(row["performance"])
+            db.add(PerformanceMeasurement(run_id=job.id, profile=measured.profile, observed=measured.model_dump()))
         status = ResultStatus(row["status"])
         outcomes.add(status)
         evidence_ids = [str(artifact.id)]

@@ -74,3 +74,12 @@ See [Stage 3 verification](../reports/setup/2026-12-16-stage3-verification.md), 
 - Added project-scoped test management, execution and evidence views, defects, Data Quality, and an administrator-only account directory. The recruiter demo exposes read-only sample pages and separate approved aggregates from recorded verification runs.
 - Data Quality uses a published snapshot exported from the reconciled Online Retail and rule reports. The dataset was not reimported.
 - TypeScript, ESLint, production build, four frontend unit tests, seven targeted backend tests, and three Chromium flows passed. The live database job returned 25 persisted results, with 21 passed and four historical rule findings. Desktop screenshots are in artifacts/frontend-stage5b/.
+
+## Portfolio release
+
+- Added engineer-reviewed AI drafts and failure hypotheses, a fixed Locust runner, private Prometheus and Grafana monitoring, authorized CSV and HTML exports, and the remaining workspace modules. The recruiter workspace shows approved historical aggregates and labeled offline examples.
+- Final backend regression recorded 174 passes, zero failures, zero skips, and 85% line coverage. Four frontend unit tests and two release Chromium flows passed. The representative QualityShop smoke reran two of the 38 API scenarios and one of the 22 Chromium scenarios.
+- PostgreSQL reported `20261216_0005` as head and Alembic detected no drift. The historical database reconciled all 541,909 records without a new import. The production image passed 11 localhost checks covering readiness, recruiter navigation, permissions, and private metrics isolation.
+- The real Celery performance job recorded 26 requests and zero errors with two users over 12.092 seconds. Average latency was 17.70 ms, p50 was 11 ms, p95 was 77 ms, and p99 was 91.74 ms. Prometheus scraped the API and Grafana returned all eight provisioned panels.
+- TypeScript, ESLint, Vite, Ruff, `pip check`, Python and npm dependency audits, and private Docker configuration checks passed. The test suite reported two dependency deprecation warnings. AI verification used deterministic rules and provider-boundary checks. Live inference requires configured provider access.
+- GitHub Actions and Railway configuration are prepared. Publication, remote CI, and HTTPS deployment await authorization and Railway authentication. The full workbook COPY replay and a forced worker crash remain unverified.

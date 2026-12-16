@@ -2,8 +2,8 @@ FROM python:3.12.10-slim AS general
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
 WORKDIR /app
 RUN groupadd --system worker && useradd --system --gid worker --create-home worker
-COPY requirements.txt .
-RUN python -m pip install -r requirements.txt pytest==8.3.5
+COPY requirements.txt requirements-performance.txt ./
+RUN python -m pip install pip==26.3.1 && python -m pip install -r requirements.txt -r requirements-performance.txt pytest==9.2.0
 COPY backend ./backend
 COPY automation ./automation
 COPY sample_app ./sample_app

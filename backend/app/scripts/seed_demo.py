@@ -39,6 +39,7 @@ SCENARIOS = [
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--local-service-owner", action="store_true", help="Use an inactive local demo seed identity")
+    parser.add_argument("--portfolio-service-owner", action="store_true", help="Seed an inactive hosted demo identity")
     args = parser.parse_args()
     settings = get_settings()
     if not settings.demo_enabled:
@@ -65,11 +66,18 @@ def main():
             db.flush()
         owner = db.scalar(select(User).where(User.role == UserRole.ADMIN, User.is_active.is_(True)).limit(1))
         if owner is None:
-            if (
-                not args.local_service_owner
-                or settings.app_env != "development"
-                or settings.postgres_host not in ("127.0.0.1", "localhost")
-            ):
+            local_owner = (
+                args.local_service_owner
+                and settings.app_env == "development"
+                and settings.postgres_host in ("127.0.0.1", "localhost")
+            )
+            portfolio_owner = (
+                args.portfolio_service_owner
+                and settings.app_env == "production"
+                and not settings.worker_execution_enabled
+                and bool(settings.public_origin)
+            )
+            if not (local_owner or portfolio_owner):
                 raise SystemExit("Create an administrator before seeding demo data.")
             email = "demo-seed@qualityops.invalid"
             owner = db.scalar(select(User).where(User.email == email))
