@@ -35,6 +35,24 @@ services:
       timeout: 3s
       retries: 12
       start_period: 5s
+  qualityshop-db:
+    image: postgres:16.6-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${QUALITYSHOP_POSTGRES_DB:?Run scripts/setup-stage3.ps1 to configure QualityShop}
+      POSTGRES_USER: ${QUALITYSHOP_POSTGRES_USER:?Run scripts/setup-stage3.ps1 to configure QualityShop}
+      POSTGRES_PASSWORD: ${QUALITYSHOP_POSTGRES_PASSWORD:?Run scripts/setup-stage3.ps1 to configure QualityShop}
+    ports:
+      - "127.0.0.1:${QUALITYSHOP_POSTGRES_PORT:-5434}:5432"
+    volumes:
+      - qualityshop_data:/var/lib/postgresql/data
+    networks: [qualityshop]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
   backend:
     profiles: ["app"]
     build:
@@ -61,7 +79,12 @@ volumes:
     name: qualityopsai_postgres_data
   redis_data:
     name: qualityopsai_redis_data
+  qualityshop_data:
+    name: qualityopsai_qualityshop_data
 networks:
   qualityops:
     name: qualityopsai_network
+    driver: bridge
+  qualityshop:
+    name: qualityopsai_qualityshop_network
     driver: bridge

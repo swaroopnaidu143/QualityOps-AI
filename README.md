@@ -99,3 +99,8 @@ Access control, roles, filters, response semantics, and full endpoint methods ar
 ## Known limitations and roadmap
 
 Stored environment URLs are inert metadata; no API call triggers a network request to them. Stage 2 does not start test runs and does not evaluate steps as code or SQL. Demo content is synthetic. The frontend, UI/API/database/performance engines, background workers, AI integration, monitoring dashboards, CI/CD and deployment remain future stages. Public deployment is not enabled.
+# Stage 3 local automation
+
+Stage 3 adds the isolated QualityShop sample store, HTTPX API automation, Chromium Playwright UI automation, PostgreSQL data-quality rules, evidence reports and trusted result persistence. Start the local sample with `./scripts/start-sample-app.ps1`; run core checks with `./scripts/verify-stage3.ps1`. Swagger is at `http://127.0.0.1:8200/docs`.
+
+UCI Online Retail ingestion is explicitly separate: `./scripts/import-retail-data.ps1 -FullDataset`. The workbook is expected at `C:\Users\swaro\QualityOpsAI-Datasets\raw\online_retail\Online Retail.xlsx`; it is read-only and excluded from Git and Docker context. Attribution: Chen (2015), UCI Machine Learning Repository, DOI 10.24432/C5BW33, CC BY 4.0. See [Stage 3 testing](docs/testing/stage-03.md) and [automation architecture](docs/architecture/automation.md).

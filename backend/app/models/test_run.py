@@ -13,6 +13,7 @@ from sqlalchemy import (
     ForeignKeyConstraint,
     Index,
     Integer,
+    String,
     Text,
     UniqueConstraint,
     func,
@@ -24,12 +25,15 @@ from backend.app.db.base import Base
 
 
 class RunStatus(str, enum.Enum):
+    PENDING = "PENDING"
     QUEUED = "QUEUED"
     RUNNING = "RUNNING"
     PASSED = "PASSED"
     FAILED = "FAILED"
     CANCELLED = "CANCELLED"
     COMPLETED = "COMPLETED"
+    SKIPPED = "SKIPPED"
+    ERROR = "ERROR"
 
 
 class RunSource(str, enum.Enum):
@@ -42,6 +46,7 @@ class ResultStatus(str, enum.Enum):
     FAILED = "FAILED"
     SKIPPED = "SKIPPED"
     BLOCKED = "BLOCKED"
+    ERROR = "ERROR"
 
 
 class TestRun(Base):
@@ -62,6 +67,7 @@ class TestRun(Base):
             "completed_at IS NULL OR started_at IS NULL OR completed_at >= started_at",
             name="timestamps_ordered",
         ),
+        CheckConstraint("duration_ms IS NULL OR duration_ms >= 0", name="duration_nonnegative"),
         Index("ix_test_runs_project_created_at", "project_id", "created_at"),
     )
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -97,6 +103,11 @@ class TestRun(Base):
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    engine_type: Mapped[str] = mapped_column(String(40), nullable=False, default="MANUAL", server_default="MANUAL")
+    execution_origin: Mapped[str] = mapped_column(
+        String(40), nullable=False, default="LOCAL_CLI", server_default="LOCAL_CLI"
+    )
+    duration_ms: Mapped[int | None] = mapped_column(Integer)
 
 
 class TestResult(Base):
@@ -131,4 +142,6 @@ class TestResult(Base):
     actual_result: Mapped[str | None] = mapped_column(Text)
     duration_ms: Mapped[int | None] = mapped_column(Integer)
     error_message: Mapped[str | None] = mapped_column(Text)
+    failure_category: Mapped[str | None] = mapped_column(String(40))
+    artifact_refs: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list, server_default="[]")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)

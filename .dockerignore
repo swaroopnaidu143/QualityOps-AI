@@ -1,5 +1,10 @@
 .git
 .venv
+QualityOpsAI-Datasets/
+*.xlsx
+**/*.xlsx
+sample_app/.credentials
+sample_app/.env
 __pycache__
 *.py[cod]
 .env

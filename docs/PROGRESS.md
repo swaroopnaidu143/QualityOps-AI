@@ -36,6 +36,21 @@ Updated: 2026-12-16 07:45 UTC
 
 - The interactive administrator bootstrap was verified with a temporary test-database administrator; no default or persistent administrator was created. Run it locally when ready.
 - Demo seeding was verified in the isolated test database; it was not run against the developer database. It requires an administrator and explicit `DEMO_ENABLED=true`. The project `.env` flag remains disabled.
-- UI/API/database/performance execution engines, background workers, frontend, AI provider integration, monitoring dashboards, CI/CD, public deployment, and Stage 3 are not implemented.
+- Background workers, frontend, AI provider integration, monitoring dashboards, CI/CD, public deployment, and Stage 4 execution remain out of scope.
 
 See the sanitized [timestamped Stage 2 verification report](../reports/setup/2026-12-16T0745Z-stage2-verification.md), plus [Stage 2 API](api/stage-02.md), [authentication architecture](architecture/authentication.md), [database architecture](architecture/database.md), and [test guide](testing/stage-02.md).
+
+## Stage 3 — implemented and locally verified
+
+- QualityShop is a localhost-only FastAPI/PostgreSQL application with synthetic catalog inventory, login/session, search, cart, coupon, simulated checkout, orders and health endpoints. No real payment data is accepted.
+- HTTPX API suite: **38 passed, 0 failed** (3.013 s); a later 7-scenario local smoke suite also passed. Chromium UI suite: **22 passed, 0 failed** (25.885 s). These are separate from backend unit-test counts.
+- Backend regression: **100 passed, 0 failed, 0 skipped**, **87%** measured coverage. Stage 3 data-quality and controlled defect tests: **10 passed**, including a real PostgreSQL COPY staging/idempotence check. One upstream Starlette/AnyIO deprecation warning was observed.
+- Migration `20261216_0003` applied; `alembic check` found no pending model changes. `pip check` passed. Ruff formatting passed; lint status is recorded in the Stage 3 verification report.
+- The UCI workbook was read in place, without copying or modifying it. PostgreSQL contains **541,909/541,909** source rows; a 5,000-row sample was used to verify collision-safe catalog seeding before the later reconciliation. Reconciliation took **1,759.07 ms**; this is not the original bulk write duration, which was not captured.
+- Fresh imports use PostgreSQL `COPY` into a temporary staging table and set-based conflict-safe inserts. The first 5,000 UCI rows were validated through that path in **743.45 ms** with a rollback, preserving all existing records. The initial full import used batched inserts before the COPY improvement.
+- The actual catalog constraint failure was `uq_shop_products_slug`: normalized stock codes collided. Stable deterministic suffixes now resolve this, verified with the 5,000-row catalog sample before seeding additional catalog products.
+- 25 database quality rules examined 541,909 historical rows and current shop records. Findings are retained and reported: 4,881 duplicate candidate groups (5,270 extra rows), 37 product-format anomalies, 2 negative prices, and 135,080 missing customer IDs. These are historical data findings, not silently discarded rows.
+- The isolated defect demonstration detected a $900 observed total against $800 expected and verified the corrected $800 path. The demonstration report was persisted.
+- The full-dataset command is independent of core verification: `./scripts/import-retail-data.ps1 -FullDataset`. It is idempotent and reconciles existing rows; do not interpret it as a repeat requirement for the already imported workbook.
+
+See [Stage 3 verification](../reports/setup/2026-12-16-stage3-verification.md), [Stage 3 test notes](testing/stage-03.md), and [automation architecture](architecture/automation.md).

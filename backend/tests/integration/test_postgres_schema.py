@@ -64,7 +64,7 @@ def test_migration_created_expected_tables_and_constraints(dedicated_engine):
         "ck_projects_status_values",
     }
     with dedicated_engine.connect() as connection:
-        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "175ff78bcce2"
+        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "20261216_0003"
 
 
 def test_project_and_environment_integrity_constraints(dedicated_engine):

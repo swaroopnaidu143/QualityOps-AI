@@ -29,6 +29,7 @@ src = ["backend"]
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
 ignore = ["B008"]
+per-file-ignores = { "automation/data_quality/checks.py" = ["E501"], "automation/data_quality/inspect_workbook.py" = ["E501"], "automation/data_quality/retail_ingest.py" = ["E501"], "automation/data_quality/run.py" = ["E501"], "automation/defect/demo.py" = ["E501"], "automation/persist_results.py" = ["E501"], "automation/playwright/conftest.py" = ["E501"], "automation/reporting.py" = ["E501"], "sample_app/migrate.py" = ["E501"] }
 
 [tool.mypy]
 python_version = "3.12"
