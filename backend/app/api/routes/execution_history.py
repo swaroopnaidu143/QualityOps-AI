@@ -15,6 +15,7 @@ from backend.app.security.dependencies import (
     get_current_principal,
 )
 from backend.app.security.principal import Principal
+from backend.app.services.execution_metrics import metrics as execution_metrics
 
 router = APIRouter(tags=["execution history"])
 
@@ -140,7 +141,7 @@ def dashboard_summary(db: Session = Depends(get_db), principal: Principal = Depe
     if allowed is not None:
         q = q.where(TestRun.project_id.in_(allowed))
     runs = list(db.scalars(q))
-    metrics = [summary(db, r) for r in runs]
+    metrics = [summary(db, r) for r in runs if r.engine_type not in {"CHECKOUT_DEFECT", "CHECKOUT_FIXED"}]
 
     def aggregate(rows):
         total = sum(r["total_tests"] for r in rows)
@@ -159,5 +160,6 @@ def dashboard_summary(db: Session = Depends(get_db), principal: Principal = Depe
 
     return {
         "actual": aggregate([r for r in metrics if not r["is_synthetic"]]),
+        "execution_metrics": execution_metrics(db, principal),
         "synthetic_demo": aggregate([r for r in metrics if r["is_synthetic"]]),
     }

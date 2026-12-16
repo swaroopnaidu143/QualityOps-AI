@@ -10,7 +10,8 @@ from sample_app.models import CartItem, Product, ShopCart, ShopOrder, ShopOrderI
 from sample_app.models import ShopSession as ShopLoginSession
 from sqlalchemy import delete, select, update
 
-BASE_URL = "http://127.0.0.1:8200"
+from automation.target import TARGET as BASE_URL
+
 hasher = PasswordHasher()
 
 

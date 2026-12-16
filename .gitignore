@@ -27,7 +27,7 @@ Thumbs.db
 *.db
 coverage.xml
 alembic/versions/__pycache__/
-sample_app/.credentials
+sample_app/.credentials*
 sample_app/.env
 sample_app/.env.*
 sample_app/data/

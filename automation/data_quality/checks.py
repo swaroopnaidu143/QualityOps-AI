@@ -155,6 +155,8 @@ def run_quality_checks(source_type: str = "OPERATIONAL", persist: bool = True) -
     started = time.perf_counter()
     results = []
     with ShopSession() as db:
+        if not persist:
+            db.execute(text("SET TRANSACTION READ ONLY"))
         for rule_id, name, severity, table, failure_clause in RULES:
             t0 = time.perf_counter()
             checked = _scalar(db, f"SELECT count(*) FROM {table}")

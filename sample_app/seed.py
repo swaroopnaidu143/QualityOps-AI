@@ -1,6 +1,7 @@
 """Idempotently seed local synthetic catalog and private test accounts."""
 
 import json
+import os
 import secrets
 from pathlib import Path
 
@@ -11,7 +12,7 @@ from sample_app.database import ShopSession
 from sample_app.models import Coupon, Product, ShopUser
 
 ROOT = Path(__file__).resolve().parent
-CREDENTIALS = ROOT / ".credentials"
+CREDENTIALS = ROOT / os.getenv("QUALITYSHOP_FIXTURE_CREDENTIALS", ".credentials")
 FIXTURES = [
     ("QS-MUG-001", "ceramic-mug", "Ceramic travel mug", "Home", "Double-wall mug for hot drinks.", "18.50", 40),
     (
@@ -102,9 +103,7 @@ def main() -> None:
             db.add(Coupon(code="DEMO20", percent_off=20, active=True))
         if db.scalar(select(Coupon).where(Coupon.code == "SAVE10")) is None:
             db.add(Coupon(code="SAVE10", percent_off=10, active=True))
-    print(
-        "QualityShop synthetic catalog seeded; test credentials are stored in sample_app/.credentials (ignored by Git)."
-    )
+    print("QualityShop synthetic catalog seeded. Fixture credentials are stored in an ignored local file.")
 
 
 if __name__ == "__main__":

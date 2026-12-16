@@ -31,6 +31,7 @@ class RunStatus(str, enum.Enum):
     PASSED = "PASSED"
     FAILED = "FAILED"
     CANCELLED = "CANCELLED"
+    TIMED_OUT = "TIMED_OUT"
     COMPLETED = "COMPLETED"
     SKIPPED = "SKIPPED"
     ERROR = "ERROR"

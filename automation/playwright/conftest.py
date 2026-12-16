@@ -1,6 +1,7 @@
 """One-browser isolated contexts and credential-free failure evidence."""
 
 import json
+import os
 import uuid
 import zipfile
 from pathlib import Path
@@ -12,8 +13,10 @@ from sample_app.database import ShopSession
 from sample_app.models import CartItem, Product, ShopCart, ShopOrder, ShopOrderItem, ShopUser, SimulatedPayment
 from sqlalchemy import delete, select
 
-BASE_URL = "http://127.0.0.1:8200"
+from automation.target import TARGET as BASE_URL
+
 ROOT = Path(__file__).resolve().parents[2]
+EVIDENCE = Path(os.environ["QUALITYOPS_CASE_EVIDENCE"]) if "QUALITYOPS_CASE_EVIDENCE" in os.environ else None
 CREDS = json.loads((ROOT / "sample_app" / ".credentials").read_text(encoding="utf-8"))["buyer"]
 STOCK = {
     "QS-MUG-001": 40,
@@ -30,6 +33,7 @@ STOCK = {
 def _sanitize_trace(path: Path, token: str) -> None:
     temporary = path.with_suffix(".sanitized.zip")
     replacements = [
+        (CREDS["password"].encode(), b"[REDACTED_PASSWORD]"),
         (token.encode(), b"[REDACTED_SESSION]") if token else None,
         (CREDS["email"].encode(), b"[REDACTED_EMAIL]"),
     ]
@@ -69,18 +73,21 @@ def ui_page(request):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(headless=True)
         context = browser.new_context(base_url=BASE_URL, viewport={"width": 1280, "height": 900})
+        context.route(
+            "**/*", lambda route: route.continue_() if route.request.url.startswith(BASE_URL + "/") else route.abort()
+        )
         page = context.new_page()
         page.goto("/")
         yield page
         if getattr(request.node, "rep_call", None) and request.node.rep_call.failed:
-            folder = ROOT / "artifacts" / "screenshots"
+            folder = EVIDENCE or ROOT / "artifacts" / "screenshots"
             folder.mkdir(parents=True, exist_ok=True)
             path = folder / f"ui-{uuid.uuid4().hex}.png"
             page.evaluate(
                 """() => { for (const e of document.querySelectorAll('input[type=email],input[type=password]')) { e.value=''; e.setAttribute('value',''); } }"""
             )
             page.screenshot(path=str(path), full_page=True)
-            request.node.user_properties.append(("evidence", str(path.relative_to(ROOT))))
+            request.node.user_properties.append(("evidence", path.name if EVIDENCE else str(path.relative_to(ROOT))))
         context.close()
         browser.close()
 
@@ -99,23 +106,26 @@ def shop_page(request):
             [{"name": "qualityshop_session", "value": token, "url": BASE_URL, "httpOnly": True, "sameSite": "Lax"}]
         )
         context.tracing.start(screenshots=True, snapshots=True, sources=False)
+        context.route(
+            "**/*", lambda route: route.continue_() if route.request.url.startswith(BASE_URL + "/") else route.abort()
+        )
         page = context.new_page()
         page.goto("/")
         page.get_by_test_id("product-list").wait_for(state="visible")
         yield page
         failed = bool(getattr(request.node, "rep_call", None) and request.node.rep_call.failed)
         if failed:
-            folder = ROOT / "artifacts" / "screenshots"
+            folder = EVIDENCE or ROOT / "artifacts" / "screenshots"
             folder.mkdir(parents=True, exist_ok=True)
             path = folder / f"ui-{uuid.uuid4().hex}.png"
             page.screenshot(path=str(path), full_page=True)
-            request.node.user_properties.append(("evidence", str(path.relative_to(ROOT))))
-            trace_dir = ROOT / "artifacts" / "traces"
+            request.node.user_properties.append(("evidence", path.name if EVIDENCE else str(path.relative_to(ROOT))))
+            trace_dir = EVIDENCE or ROOT / "artifacts" / "traces"
             trace_dir.mkdir(parents=True, exist_ok=True)
             trace = trace_dir / f"ui-{uuid.uuid4().hex}.zip"
             context.tracing.stop(path=str(trace))
             _sanitize_trace(trace, token)
-            request.node.user_properties.append(("trace", str(trace.relative_to(ROOT))))
+            request.node.user_properties.append(("trace", trace.name if EVIDENCE else str(trace.relative_to(ROOT))))
         else:
             context.tracing.stop()
         context.close()

@@ -1,0 +1,19 @@
+FROM python:3.12.10-slim AS general
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
+WORKDIR /app
+RUN groupadd --system worker && useradd --system --gid worker --create-home worker
+COPY requirements.txt .
+RUN python -m pip install -r requirements.txt pytest==8.3.5
+COPY backend ./backend
+COPY automation ./automation
+COPY sample_app ./sample_app
+COPY pyproject.toml .
+USER worker
+
+FROM general AS browser
+USER root
+ENV PLAYWRIGHT_BROWSERS_PATH=/opt/playwright
+RUN apt-get update && apt-get install -y --no-install-recommends libatomic1 \
+    && python -m pip install playwright==1.66.0 pytest-playwright==0.10.0 \
+    && python -m playwright install --with-deps chromium
+USER worker

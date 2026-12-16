@@ -144,7 +144,9 @@ def _cart_view(db: Session, cart: ShopCart) -> dict:
 
 def _origin_ok(request: Request) -> None:
     origin = request.headers.get("origin")
-    if origin and origin not in {"http://127.0.0.1:8200", "http://localhost:8200"}:
+    from automation.target import TARGET
+
+    if origin and origin not in {"http://127.0.0.1:8200", "http://localhost:8200", TARGET}:
         raise HTTPException(403, detail="Request origin is not allowed")
 
 

@@ -54,3 +54,10 @@ See the sanitized [timestamped Stage 2 verification report](../reports/setup/202
 - The full-dataset command is independent of core verification: `./scripts/import-retail-data.ps1 -FullDataset`. It is idempotent and reconciles existing rows; do not interpret it as a repeat requirement for the already imported workbook.
 
 See [Stage 3 verification](../reports/setup/2026-12-16-stage3-verification.md), [Stage 3 test notes](testing/stage-03.md), and [automation architecture](architecture/automation.md).
+
+## Stage 4
+
+- Celery runs controlled API, Chromium and data-quality jobs. PostgreSQL stores job state, worker heartbeats, defects and append-only defect history. Development and test migration head is `20261216_0004`.
+- Verified 149 backend tests and 86% measured coverage. Real Linux workers persisted 38 API passes, 22 Chromium passes and 25 data-quality checks. Two controlled checkout failures produced one defect with two occurrences. The corrected checkout passed.
+- The live dispatcher handled cancellation and recovered an injected expired lease. Permission tests covered viewer and recruiter denial, engineer membership and cross-project evidence isolation.
+- Start workers with `./scripts/start-workers.ps1`. Run the authenticated checkout workflow with `./scripts/demo-execution.ps1`. See the [Stage 4 verification report](../reports/setup/2026-12-16T1318Z-stage4-verification.md).

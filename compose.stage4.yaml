@@ -1,0 +1,74 @@
+x-runtime: &runtime
+  image: qualityopsai-stage4-general
+  build:
+    context: .
+    dockerfile: Dockerfile.worker
+    target: general
+  env_file: .env
+  environment: &runtime-env
+    POSTGRES_HOST: postgres
+    POSTGRES_PORT: 5432
+    REDIS_HOST: redis
+    REDIS_PORT: 6379
+    QUALITYSHOP_POSTGRES_HOST: qualityshop-db
+    QUALITYSHOP_POSTGRES_PORT: 5432
+    QUALITYSHOP_POSTGRES_DB: qualityshop_stage4
+    QUALITYSHOP_HISTORY_DB: ${QUALITYSHOP_POSTGRES_DB:?Configure QualityShop}
+    QUALITYSHOP_DEFECT_DEMO: "false"
+    QUALITYOPS_PRIVATE_SHOP: "1"
+  networks: [qualityops, qualityshop]
+  restart: unless-stopped
+  init: true
+
+services:
+  backend:
+    environment:
+      QUALITYOPS_CONTROLLED_DEMO: ${QUALITYOPS_CONTROLLED_DEMO:-0}
+    volumes:
+      - ./artifacts/executions:/app/artifacts/executions:ro
+  qualityshop:
+    <<: *runtime
+    networks: [qualityshop]
+    command: ["python", "-m", "uvicorn", "sample_app.main:app", "--host", "0.0.0.0", "--port", "8200"]
+    depends_on:
+      qualityshop-db:
+        condition: service_healthy
+  execution-dispatcher:
+    <<: *runtime
+    networks: [qualityops]
+    command: ["python", "-m", "backend.app.workers.dispatch"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+  execution-worker:
+    <<: *runtime
+    command: ["celery", "-A", "backend.app.workers.celery_app", "worker", "-Q", "qualityops.stage4.general", "-c", "1", "-n", "general@%h", "--loglevel=WARNING", "--without-gossip", "--without-mingle"]
+    volumes:
+      - ./artifacts/executions:/app/artifacts/executions
+    depends_on:
+      redis:
+        condition: service_healthy
+      qualityshop:
+        condition: service_started
+  browser-worker:
+    <<: *runtime
+    image: qualityopsai-stage4-browser
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+      target: browser
+    environment:
+      <<: *runtime-env
+      QUALITYOPS_WORKER_QUEUE: qualityops.stage4.browser
+    command: ["celery", "-A", "backend.app.workers.celery_app", "worker", "-Q", "qualityops.stage4.browser", "-c", "1", "-n", "browser@%h", "--loglevel=WARNING", "--without-gossip", "--without-mingle"]
+    shm_size: 512mb
+    volumes:
+      - ./artifacts/executions:/app/artifacts/executions
+      - ./sample_app/.credentials-stage4:/app/sample_app/.credentials:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+      qualityshop:
+        condition: service_started
