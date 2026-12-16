@@ -22,16 +22,12 @@ class TestEnvironmentCreate(BaseModel):
         host = value.host.lower().rstrip(".")
         if value.username or value.password:
             raise ValueError("Environment URLs cannot include credentials")
-        if host in {"localhost", "testserver"} or host.endswith(
-            (".localhost", ".test", ".internal")
-        ):
+        if host in {"localhost", "testserver"} or host.endswith((".localhost", ".test", ".internal")):
             return value
         try:
             address = ip_address(host)
         except ValueError as exc:
-            raise ValueError(
-                "Environment host must be local, private, or an approved test domain"
-            ) from exc
+            raise ValueError("Environment host must be local, private, or an approved test domain") from exc
         if not address.is_private or address.is_link_local:
             raise ValueError("Environment IP must belong to a private controlled network")
         return value

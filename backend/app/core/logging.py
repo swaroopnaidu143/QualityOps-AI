@@ -20,7 +20,5 @@ class JsonFormatter(logging.Formatter):
 
 
 def configure_logging(level: str = "INFO") -> None:
-    logging.basicConfig(
-        level=level.upper(), format="%(message)s", handlers=[logging.StreamHandler()]
-    )
+    logging.basicConfig(level=level.upper(), format="%(message)s", handlers=[logging.StreamHandler()])
     logging.getLogger().handlers[0].setFormatter(JsonFormatter())

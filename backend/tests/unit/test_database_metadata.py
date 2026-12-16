@@ -12,8 +12,7 @@ from backend.app.schemas.test_environment import TestEnvironmentCreate as Enviro
 
 def test_project_slug_has_unique_constraint():
     assert any(
-        c.__class__.__name__ == "UniqueConstraint" and "slug" in c.columns.keys()
-        for c in Project.__table__.constraints
+        c.__class__.__name__ == "UniqueConstraint" and "slug" in c.columns.keys() for c in Project.__table__.constraints
     )
 
 
@@ -24,16 +23,14 @@ def test_project_has_uuid_primary_key():
 
 def test_environment_has_project_foreign_key():
     column = TestEnvironment.__table__.c.project_id
-    assert any(
-        isinstance(item, ForeignKey) and item.ondelete == "CASCADE" for item in column.foreign_keys
-    )
+    assert any(isinstance(item, ForeignKey) and item.ondelete == "CASCADE" for item in column.foreign_keys)
 
 
 def test_environment_name_unique_per_project():
     constraint = next(
         c
         for c in TestEnvironment.__table__.constraints
-        if c.__class__.__name__ == "UniqueConstraint"
+        if c.__class__.__name__ == "UniqueConstraint" and set(c.columns.keys()) == {"project_id", "name"}
     )
     assert {column.name for column in constraint.columns} == {"project_id", "name"}
 

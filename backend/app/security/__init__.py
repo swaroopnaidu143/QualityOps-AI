@@ -1,1 +1,1 @@
-"""Security components; authentication arrives in Stage 2."""
+"""Authorization, rate limiting and audit safety primitives."""

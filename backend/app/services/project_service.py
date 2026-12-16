@@ -16,15 +16,22 @@ class ProjectService:
             name=payload.name,
             slug=payload.slug or make_slug(payload.name),
             description=payload.description,
+            is_demo_visible=payload.is_demo_visible,
         )
 
     def get(self, project_id: uuid.UUID) -> Project | None:
         return self.repository.get(project_id)
 
     def list(
-        self, *, limit: int, offset: int, search: str | None, status: ProjectStatus | None
+        self,
+        *,
+        limit: int,
+        offset: int,
+        search: str | None,
+        status: ProjectStatus | None,
+        project_ids: list[uuid.UUID] | None = None,
     ) -> tuple[list[Project], int]:
-        return self.repository.list(limit=limit, offset=offset, search=search, status=status)
+        return self.repository.list(limit=limit, offset=offset, search=search, status=status, project_ids=project_ids)
 
     def update(self, project: Project, payload: ProjectUpdate) -> Project:
         values = payload.model_dump(exclude_unset=True)

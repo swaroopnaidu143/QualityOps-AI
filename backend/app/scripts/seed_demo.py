@@ -1,0 +1,175 @@
+"""Idempotently seed explicitly synthetic, isolated recruiter demo content."""
+
+from datetime import UTC, datetime, timedelta
+
+from sqlalchemy import select
+
+from backend.app.core.config import get_settings
+from backend.app.db.session import SessionLocal
+from backend.app.models.project import Project, ProjectStatus
+from backend.app.models.test_case import (
+    AutomationType,
+    TestCase,
+    TestCaseStatus,
+    TestCategory,
+    TestPriority,
+)
+from backend.app.models.test_environment import EnvironmentType, TestEnvironment
+from backend.app.models.test_plan import PlanStatus, TestPlan, TestPlanSuite
+from backend.app.models.test_run import ResultStatus, RunSource, RunStatus, TestResult, TestRun
+from backend.app.models.test_suite import SuiteStatus, TestSuite, TestSuiteCase
+from backend.app.models.user import User, UserRole
+
+SCENARIOS = [
+    ("Customer can sign in", TestCategory.POSITIVE, "Valid credentials open account dashboard"),
+    ("Invalid password is rejected", TestCategory.NEGATIVE, "A generic error is shown and session is not created"),
+    ("Cart quantity boundary", TestCategory.BOUNDARY, "Quantity limits are enforced at the boundary"),
+    ("Cart subtotal is calculated", TestCategory.POSITIVE, "Subtotal equals item prices multiplied by quantity"),
+    ("Unavailable item cannot be checked out", TestCategory.NEGATIVE, "Checkout is blocked with an inventory message"),
+    ("Empty cart checkout boundary", TestCategory.BOUNDARY, "Checkout is unavailable when the cart is empty"),
+    ("Order confirmation is shown", TestCategory.POSITIVE, "A confirmation reference is displayed"),
+    ("Invalid payment is declined", TestCategory.NEGATIVE, "The order is not placed and a safe error is shown"),
+    ("Payment amount precision", TestCategory.BOUNDARY, "Currency precision is preserved at the boundary"),
+]
+
+
+def main():
+    settings = get_settings()
+    if not settings.demo_enabled:
+        raise SystemExit("Demo seeding requires DEMO_ENABLED=true in the local environment.")
+    with SessionLocal() as db:
+        admin = db.scalar(select(User).where(User.role == UserRole.ADMIN, User.is_active.is_(True)).limit(1))
+        if admin is None:
+            raise SystemExit("Create an administrator before seeding demo data.")
+        project = db.scalar(select(Project).where(Project.slug == settings.demo_project_slug))
+        if project is not None:
+            if not project.is_demo_visible:
+                raise SystemExit(
+                    "The configured demo slug already belongs to a non-demo project; refusing to modify it."
+                )
+            if db.scalar(select(TestSuite.id).where(TestSuite.project_id == project.id)):
+                print("Demo project already has seeded suites; no changes made.")
+                return
+        else:
+            project = Project(
+                name="Sample E-Commerce (Demo)",
+                slug=settings.demo_project_slug,
+                description="Synthetic recruiter walkthrough data; no external systems are contacted.",
+                is_demo_visible=True,
+                status=ProjectStatus.ACTIVE,
+            )
+            db.add(project)
+            db.flush()
+        environment = TestEnvironment(
+            project_id=project.id,
+            name="Controlled local demo",
+            environment_type=EnvironmentType.LOCAL,
+            base_url="http://127.0.0.1:8200",
+            is_active=True,
+        )
+        db.add(environment)
+        db.flush()
+        suite_names = (
+            "Example Login Testing",
+            "Example Shopping Cart",
+            "Example Checkout",
+        )
+        suites = {}
+        for name in suite_names:
+            suite = TestSuite(
+                project_id=project.id,
+                name=name,
+                description="Synthetic demonstration specifications; no real systems are contacted.",
+                status=SuiteStatus.ACTIVE,
+                created_by=admin.id,
+            )
+            db.add(suite)
+            suites[name] = suite
+        db.flush()
+        cases = []
+        for index, (title, category, expected) in enumerate(SCENARIOS):
+            case = TestCase(
+                project_id=project.id,
+                title=title,
+                description="Demonstration specification only; it does not execute code or network requests.",
+                preconditions="Synthetic demo account and local sample data are available.",
+                steps=[{"action": "Review the described scenario", "expected": expected}],
+                expected_result=expected,
+                priority=TestPriority.MEDIUM,
+                test_type=category,
+                categories=[category.value],
+                automation_type=AutomationType.MANUAL,
+                status=TestCaseStatus.ACTIVE,
+                created_by=admin.id,
+            )
+            db.add(case)
+            cases.append((case, category, index))
+        db.flush()
+        suite_order = {name: 0 for name in suite_names}
+        for case, _category, _ in cases:
+            if case.title in {"Customer can sign in", "Invalid password is rejected"}:
+                suite_name = suite_names[0]
+            elif case.title.startswith(("Cart", "Unavailable item", "Empty cart")):
+                suite_name = suite_names[1]
+            else:
+                suite_name = suite_names[2]
+            db.add(
+                TestSuiteCase(
+                    project_id=project.id,
+                    suite_id=suites[suite_name].id,
+                    test_case_id=case.id,
+                    execution_order=suite_order[suite_name],
+                )
+            )
+            suite_order[suite_name] += 1
+        plan = TestPlan(
+            project_id=project.id,
+            name="Sample Release Test Plan",
+            description="Synthetic demonstration plan.",
+            status=PlanStatus.ACTIVE,
+            start_date=datetime.now(UTC).date(),
+            end_date=(datetime.now(UTC) + timedelta(days=7)).date(),
+            created_by=admin.id,
+        )
+        db.add(plan)
+        db.flush()
+        for order, name in enumerate(suite_names):
+            db.add(TestPlanSuite(project_id=project.id, plan_id=plan.id, suite_id=suites[name].id, suite_order=order))
+        # Demo history is marked synthetic and snapshots the case content as it existed.
+        run = TestRun(
+            project_id=project.id,
+            suite_id=suites[suite_names[0]].id,
+            environment_id=environment.id,
+            triggered_by=admin.id,
+            status=RunStatus.COMPLETED,
+            source=RunSource.SYNTHETIC,
+            started_at=datetime.now(UTC) - timedelta(minutes=1),
+            completed_at=datetime.now(UTC),
+        )
+        db.add(run)
+        db.flush()
+        for case, category, index in cases:
+            if index != 0 or category != TestCategory.POSITIVE:
+                continue
+            db.add(
+                TestResult(
+                    test_run_id=run.id,
+                    test_case_id=case.id,
+                    test_case_version=case.version,
+                    test_case_snapshot={
+                        "title": case.title,
+                        "expected_result": case.expected_result,
+                        "synthetic": True,
+                    },
+                    status=ResultStatus.PASSED,
+                    expected_result=case.expected_result,
+                    actual_result="Synthetic sample result",
+                    duration_ms=120,
+                )
+            )
+        db.commit()
+        print("Synthetic demo project, suites, cases, plan, and clearly marked sample history created.")
+
+
+if __name__ == "__main__":
+    main()

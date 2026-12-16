@@ -14,8 +14,8 @@ class ProjectRepository:
     def __init__(self, session: Session) -> None:
         self.session = session
 
-    def create(self, *, name: str, slug: str, description: str | None) -> Project:
-        project = Project(name=name, slug=slug, description=description)
+    def create(self, *, name: str, slug: str, description: str | None, is_demo_visible: bool = False) -> Project:
+        project = Project(name=name, slug=slug, description=description, is_demo_visible=is_demo_visible)
         self.session.add(project)
         try:
             self.session.commit()
@@ -29,10 +29,21 @@ class ProjectRepository:
         return self.session.get(Project, project_id)
 
     def list(
-        self, *, limit: int, offset: int, search: str | None, status: ProjectStatus | None
+        self,
+        *,
+        limit: int,
+        offset: int,
+        search: str | None,
+        status: ProjectStatus | None,
+        project_ids: list[uuid.UUID] | None = None,
     ) -> tuple[list[Project], int]:
         query = select(Project)
         count_query = select(func.count()).select_from(Project)
+        if project_ids is not None:
+            query, count_query = (
+                query.where(Project.id.in_(project_ids)),
+                count_query.where(Project.id.in_(project_ids)),
+            )
         if search:
             pattern = f"%{search.strip()}%"
             condition = or_(Project.name.ilike(pattern), Project.slug.ilike(pattern))
@@ -43,11 +54,7 @@ class ProjectRepository:
                 count_query.where(Project.status == status),
             )
         total = self.session.scalar(count_query) or 0
-        rows = list(
-            self.session.scalars(
-                query.order_by(Project.created_at.desc()).limit(limit).offset(offset)
-            )
-        )
+        rows = list(self.session.scalars(query.order_by(Project.created_at.desc()).limit(limit).offset(offset)))
         return rows, total
 
     def update(self, project: Project, values: dict[str, object]) -> Project:

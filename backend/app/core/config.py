@@ -1,4 +1,4 @@
-"""Typed settings loaded from the project-root .env file."""
+"""Typed application settings loaded from the project-root environment file."""
 
 from functools import lru_cache
 from pathlib import Path
@@ -19,7 +19,6 @@ class Settings(BaseSettings):
         extra="ignore",
         repr=False,
     )
-
     app_name: str = Field("QualityOps AI", alias="APP_NAME")
     app_version: str = Field("0.1.0", alias="APP_VERSION")
     app_env: str = Field("development", alias="APP_ENV")
@@ -36,9 +35,22 @@ class Settings(BaseSettings):
     redis_port: int = Field(6380, ge=1, le=65535, alias="REDIS_PORT")
     redis_password: SecretStr = Field(SecretStr(""), alias="REDIS_PASSWORD")
     jwt_secret_key: SecretStr = Field(SecretStr(""), alias="JWT_SECRET_KEY")
-    compose_project_name: str = Field("qualityopsai", alias="COMPOSE_PROJECT_NAME")
+    jwt_issuer: str = Field("qualityops-ai", alias="JWT_ISSUER")
+    jwt_audience: str = Field("qualityops-ai-api", alias="JWT_AUDIENCE")
+    access_token_minutes: int = Field(15, ge=5, le=60, alias="ACCESS_TOKEN_MINUTES")
+    refresh_session_days: int = Field(7, ge=1, le=30, alias="REFRESH_SESSION_DAYS")
+    demo_session_minutes: int = Field(20, ge=5, le=60, alias="DEMO_SESSION_MINUTES")
+    auth_cookie_name: str = Field("qualityops_refresh", alias="AUTH_COOKIE_NAME")
+    auth_cookie_secure: bool = Field(False, alias="AUTH_COOKIE_SECURE")
     demo_enabled: bool = Field(False, alias="DEMO_ENABLED")
     demo_allow_execution: bool = Field(False, alias="DEMO_ALLOW_EXECUTION")
+    demo_project_slug: str = Field("demo-ecommerce", alias="DEMO_PROJECT_SLUG")
+    login_rate_limit: int = Field(5, ge=1, le=100, alias="LOGIN_RATE_LIMIT")
+    refresh_rate_limit: int = Field(10, ge=1, le=200, alias="REFRESH_RATE_LIMIT")
+    demo_rate_limit: int = Field(5, ge=1, le=100, alias="DEMO_RATE_LIMIT")
+    admin_rate_limit: int = Field(30, ge=1, le=500, alias="ADMIN_RATE_LIMIT")
+    rate_limit_window_seconds: int = Field(60, ge=10, le=3600, alias="RATE_LIMIT_WINDOW_SECONDS")
+    compose_project_name: str = Field("qualityopsai", alias="COMPOSE_PROJECT_NAME")
     ai_enabled: bool = Field(False, alias="AI_ENABLED")
     log_level: str = Field("INFO", alias="LOG_LEVEL")
 
@@ -71,6 +83,10 @@ class Settings(BaseSettings):
         password = self.redis_password.get_secret_value()
         auth = f":{quote(password, safe='')}@" if password else ""
         return f"redis://{auth}{self.redis_host}:{self.redis_port}/0"
+
+    @property
+    def cookie_secure(self) -> bool:
+        return self.auth_cookie_secure or self.app_env != "development"
 
     @property
     def cors_origins(self) -> list[str]:

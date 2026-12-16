@@ -20,6 +20,7 @@ class ProjectCreate(BaseModel):
     name: str = Field(min_length=2, max_length=120)
     slug: str | None = Field(default=None, min_length=2, max_length=120)
     description: str | None = Field(default=None, max_length=4000)
+    is_demo_visible: bool = False
 
     @field_validator("name")
     @classmethod
@@ -45,6 +46,7 @@ class ProjectUpdate(BaseModel):
     slug: str | None = Field(default=None, min_length=2, max_length=120)
     description: str | None = Field(default=None, max_length=4000)
     status: ProjectStatus | None = None
+    is_demo_visible: bool | None = None
 
     @field_validator("name")
     @classmethod
@@ -74,6 +76,7 @@ class ProjectRead(BaseModel):
     slug: str
     description: str | None
     status: ProjectStatus
+    is_demo_visible: bool
     created_at: datetime
     updated_at: datetime
 

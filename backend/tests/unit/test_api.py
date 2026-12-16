@@ -173,17 +173,14 @@ def test_cors_rejects_unlisted_origin(client):
     assert "access-control-allow-origin" not in response.headers
 
 
-def test_management_routes_disabled_outside_development(client, service):
+def test_project_mutations_require_authentication_outside_development(client, service):
     app = create_app(Settings(_env_file=None, APP_ENV="production"))
     app.dependency_overrides[projects.get_project_service] = lambda: service
     app.dependency_overrides[get_settings] = lambda: Settings(_env_file=None, APP_ENV="production")
     from fastapi.testclient import TestClient
 
     with TestClient(app) as production_client:
-        assert (
-            production_client.post("/api/v1/projects", json={"name": "Restricted"}).status_code
-            == 404
-        )
+        assert production_client.post("/api/v1/projects", json={"name": "Restricted"}).status_code == 401
     app.dependency_overrides.clear()
 
 

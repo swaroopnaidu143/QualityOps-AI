@@ -48,9 +48,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @application.middleware("http")
     async def request_context(request: Request, call_next: Any):
         incoming = request.headers.get("X-Request-ID", "")
-        valid = (
-            incoming and len(incoming) <= 128 and all(c.isalnum() or c in "-_." for c in incoming)
-        )
+        valid = incoming and len(incoming) <= 128 and all(c.isalnum() or c in "-_." for c in incoming)
         request_id = incoming if valid else str(uuid.uuid4())
         request.state.request_id = request_id
         started = time.perf_counter()

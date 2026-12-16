@@ -36,7 +36,22 @@ def test_dedicated_postgres_is_reachable(dedicated_engine):
 
 def test_migration_created_expected_tables_and_constraints(dedicated_engine):
     inspector = inspect(dedicated_engine)
-    assert {"alembic_version", "projects", "test_environments"} <= set(inspector.get_table_names())
+    assert {
+        "alembic_version",
+        "projects",
+        "test_environments",
+        "users",
+        "auth_sessions",
+        "project_memberships",
+        "audit_logs",
+        "test_cases",
+        "test_suites",
+        "test_suite_cases",
+        "test_plans",
+        "test_plan_suites",
+        "test_runs",
+        "test_results",
+    } <= set(inspector.get_table_names())
     project_constraints = inspector.get_unique_constraints("projects")
     environment_constraints = inspector.get_unique_constraints("test_environments")
     assert any(c["column_names"] == ["slug"] for c in project_constraints)
@@ -49,7 +64,7 @@ def test_migration_created_expected_tables_and_constraints(dedicated_engine):
         "ck_projects_status_values",
     }
     with dedicated_engine.connect() as connection:
-        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "20261216_0002"
+        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "175ff78bcce2"
 
 
 def test_project_and_environment_integrity_constraints(dedicated_engine):
@@ -60,18 +75,14 @@ def test_project_and_environment_integrity_constraints(dedicated_engine):
         try:
             connection.execute(
                 text(
-                    "INSERT INTO projects (id, name, slug, status) "
-                    "VALUES (:id, 'Integration Sample', :slug, 'active')"
+                    "INSERT INTO projects (id, name, slug, status) VALUES (:id, 'Integration Sample', :slug, 'active')"
                 ),
                 {"id": project_id, "slug": f"integration-{project_id}"},
             )
             duplicate = connection.begin_nested()
             with pytest.raises(IntegrityError):
                 connection.execute(
-                    text(
-                        "INSERT INTO projects (id, name, slug, status) "
-                        "VALUES (:id, 'Duplicate', :slug, 'active')"
-                    ),
+                    text("INSERT INTO projects (id, name, slug, status) VALUES (:id, 'Duplicate', :slug, 'active')"),
                     {"id": uuid.uuid4(), "slug": f"integration-{project_id}"},
                 )
             duplicate.rollback()

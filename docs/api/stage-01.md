@@ -1,9 +1,11 @@
-# Stage 1 API
+# Stage 1 API foundation
 
 Base path for versioned endpoints: `/api/v1`.
 
-Health: `GET /health`, `GET /api/v1/health`, `GET /api/v1/health/live`, `GET /api/v1/health/ready`, and `GET /api/v1/version`. Readiness checks PostgreSQL and Redis with bounded connection timeouts and returns 503 if either check fails.
+Health routes include `GET /health`, `GET /api/v1/health`, `/health/live`, `/health/ready`, and `/version`. Readiness checks PostgreSQL and Redis with bounded timeouts and returns 503 if either required dependency is unavailable.
 
-Project CRUD: `POST/GET /api/v1/projects`, `GET/PATCH/DELETE /api/v1/projects/{project_id}`. List parameters are `limit` (1�w^~)�w100), `offset` (0+), `search`, and `status` (active/archived). DELETE archives the record. Mutation and read routes for projects are available only in local development until Stage 2 authentication is ready.
+Project routes are `POST/GET /api/v1/projects` and `GET/PATCH/DELETE /api/v1/projects/{project_id}`. List parameters include `limit` (1–100), `offset`, `search`, and `status` (active/archived). DELETE archives the project.
 
-Errors use an `error` object with a stable code, message and request ID. Validation responses omit submitted input values. API docs are served at `/docs` and `/redoc`.
+Stage 2 now requires authentication for project reads, ADMIN for project mutations, and membership-scoped reads for non-admin users. See [Stage 2 API](stage-02.md) for the complete authorization and endpoint reference.
+
+Errors use an `error` object with a stable code, message and request ID. Validation responses omit submitted input values. API documentation is served at `/docs` and `/redoc`.

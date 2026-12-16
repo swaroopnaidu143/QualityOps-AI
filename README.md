@@ -1,103 +1,101 @@
 # QualityOps AI
 
-QualityOps AI is a portfolio project for controlled test automation and quality operations. The long-term product combines UI/API/database testing, monitored execution, defect workflows and assisted failure analysis.
+QualityOps AI is a portfolio platform for controlled test automation, API validation, database quality checks, infrastructure monitoring, defect workflows, and AI-assisted failure analysis. It addresses fragmented QA workflows by organizing projects, test specifications, plans, execution history, and access controls behind one auditable backend.
 
-## Stage 1 status
+## Current implementation
 
-Stage 1 provides a FastAPI backend foundation, PostgreSQL and Redis configuration, two database models with an Alembic migration, development-only project CRUD, dependency health checks, local Docker Compose infrastructure, scripts and automated verification. Authentication, execution engines, frontend, AI workflows and public demos are future stages.
+**Stage 1** is complete: FastAPI foundation, PostgreSQL and Redis Compose infrastructure, configuration, Alembic, and project/environment models.
 
-## Technology
+**Stage 2** adds Argon2 password authentication, JWT access tokens, rotating HttpOnly refresh cookies, session revocation, roles and project membership, recruiter demo isolation, audit events, user administration, test case/suite/plan management, versioned case history, and read-only stored run metrics. No browser/API/database execution engine, frontend, public registration, or deployment is included.
 
-Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2.x, Alembic, PostgreSQL 16, Redis 7, Docker Compose, Pytest, Ruff and mypy.
+## Technology and architecture
 
-## Architecture
+Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2.x, Alembic, PostgreSQL 16, Redis 7, PyJWT, Argon2, Pytest, and Ruff.
 
 ```mermaid
 flowchart LR
-    Browser[Local browser / frontend] -->|HTTP localhost:8100| API[FastAPI]
-    API --> Service[Project service]
-    Service --> Repo[Project repository]
-    Repo --> DB[(PostgreSQL)]
-    API --> Cache[(Redis health check)]
-    Migration[Alembic] --> DB
-    Compose[Docker Compose] --> DB
-    Compose --> Cache
+    Browser[Frontend / recruiter browser] -->|Bearer access token| API[FastAPI]
+    API --> Auth[Authentication and RBAC]
+    Auth --> PG[(PostgreSQL)]
+    API --> Cases[Test cases, suites, plans]
+    Cases --> PG
+    API --> History[Read-only execution history]
+    History --> PG
+    API --> Redis[(Redis rate limits)]
+    Audit[Audit logger] --> PG
+    Alembic[Alembic migrations] --> PG
+    Compose[Docker Compose] --> PG
+    Compose --> Redis
 ```
+
+See [authentication architecture](docs/architecture/authentication.md), [database architecture](docs/architecture/database.md), and [Stage 2 API reference](docs/api/stage-02.md).
 
 ## Windows setup
 
-From PowerShell at the repository root:
+From PowerShell at `C:\Users\swaro\QualityOpsAI`:
 
 ```powershell
 .\scripts\setup.ps1
-```
-
-Setup uses the existing `.venv`, installs pinned project dependencies and creates unique local secrets only when a secret is missing or still a sample placeholder. The actual `.env` is ignored by Git.
-
-## Environment configuration
-
-Review `.env.example` for supported keys. Local defaults use PostgreSQL on 5433, Redis on 6380 and the backend on 8100. Host ports bind to loopback. Keep real values in `.env`; never commit or print it. Compose uses its own internal service names and ports.
-
-## Docker services
-
-```powershell
 .\scripts\start-infra.ps1
-docker compose ps
+& .\.venv\Scripts\python.exe -m alembic upgrade head
 ```
 
-This starts only the project PostgreSQL and Redis services. Persistent data is stored in the named `qualityopsai_postgres_data` and `qualityopsai_redis_data` volumes. To stop services without deleting data:
+The setup script uses the existing `.venv`. Docker starts only this repository’s PostgreSQL and Redis services on loopback host ports 5433 and 6380. Persistent volumes are project-specific. The application uses localhost endpoints; the optional Compose backend uses container service discovery.
+
+## Environment and administrator bootstrap
+
+Review `.env.example`; keep real values in the ignored project-root `.env`. PostgreSQL, Redis, and JWT signing secrets are generated locally and existing non-empty values are preserved. Never commit or print `.env`.
+
+Create the first administrator with a hidden interactive password prompt:
 
 ```powershell
-.\scripts\stop-infra.ps1
+& .\.venv\Scripts\python.exe -m backend.app.scripts.create_admin
 ```
 
-## Migrations and backend
+There is no default administrator or public registration endpoint. The administrator bootstrap is idempotent and does not reset existing credentials.
 
-After PostgreSQL is healthy:
+## Start and verify
 
 ```powershell
-.\.venv\Scripts\python.exe -m alembic upgrade head
+& .\.venv\Scripts\python.exe -m alembic upgrade head
 .\scripts\start-backend.ps1
 ```
 
-The backend listens at [http://127.0.0.1:8100](http://127.0.0.1:8100). An optional containerized backend is available with the `app` profile after database and Redis are running:
+The local API listens at `http://127.0.0.1:8100`. Swagger UI is at [http://127.0.0.1:8100/docs](http://127.0.0.1:8100/docs); ReDoc is at [http://127.0.0.1:8100/redoc](http://127.0.0.1:8100/redoc).
+
+Run automated checks against the isolated `qualityops_test` database:
 
 ```powershell
-docker compose --profile app up -d --build backend
+& .\.venv\Scripts\python.exe -m pip check
+& .\.venv\Scripts\python.exe -m pytest -q
+& .\.venv\Scripts\python.exe -m pytest --cov=backend.app --cov-report=term-missing
+& .\.venv\Scripts\python.exe -m ruff check backend
+& .\.venv\Scripts\python.exe -m ruff format --check backend
 ```
 
-## API
-
-| Method | Path | Description |
-|---|---|---|
-| GET | `/` | Application identity |
-| GET | `/health` | Root health |
-| GET | `/api/v1/health` | API health |
-| GET | `/api/v1/health/live` | Liveness |
-| GET | `/api/v1/health/ready` | PostgreSQL and Redis readiness |
-| GET | `/api/v1/version` | Version |
-| POST | `/api/v1/projects` | Create project (local development only) |
-| GET | `/api/v1/projects` | List, search and filter projects |
-| GET | `/api/v1/projects/{project_id}` | Retrieve project |
-| PATCH | `/api/v1/projects/{project_id}` | Update project |
-| DELETE | `/api/v1/projects/{project_id}` | Archive project |
-
-Swagger UI: [http://127.0.0.1:8100/docs](http://127.0.0.1:8100/docs)  
-ReDoc: [http://127.0.0.1:8100/redoc](http://127.0.0.1:8100/redoc)
-
-Project management routes are disabled outside `APP_ENV=development` until authentication is added. Environment base URLs are stored as metadata and are never contacted by Stage 1.
-
-## Testing and quality
+To seed local synthetic recruiter content, first create an admin, then explicitly enable the feature for the seeding command only:
 
 ```powershell
-.\scripts\run-tests.ps1
-.\.venv\Scripts\python.exe -m ruff check backend
-.\.venv\Scripts\python.exe -m ruff format --check backend
-.\.venv\Scripts\python.exe -m pip check
+$env:DEMO_ENABLED = 'true'
+& .\.venv\Scripts\python.exe -m backend.app.scripts.seed_demo
+Remove-Item Env:DEMO_ENABLED
 ```
 
-API unit tests use service and dependency doubles. PostgreSQL integration checks are skipped unless `QUALITYOPS_TEST_DATABASE_URL` explicitly names a dedicated test database; they never run destructive schema setup against the development database.
+The demo endpoint remains disabled by default until `DEMO_ENABLED=true` is explicitly configured. Synthetic run history is labeled and separated from actual execution metrics. Demo sessions are read-only, viewer-equivalent, and scoped to the designated demo project.
 
-## Limitations and roadmap
+## API overview
 
-Stage 1 has no authentication, frontend, public demo, test execution, workers, browser drivers, performance engine, AI provider, CI pipeline or Grafana/Prometheus runtime. Stage 2 should introduce authentication, authorization and audit logging before expanding access to mutation APIs. Later stages can add controlled execution policies, UI/API/database runners, CI integration, dashboards, defect integrations and AI-assisted diagnostics.
+| Area | Main endpoints |
+|---|---|
+| Health | `/health`, `/api/v1/health/ready`, `/api/v1/health/live`, `/api/v1/version` |
+| Authentication | `/api/v1/auth/login`, `/refresh`, `/logout`, `/logout-all`, `/me`, `/demo` |
+| Users and audit | `/api/v1/users`, `/api/v1/audit-logs` |
+| Projects | `/api/v1/projects` and `/api/v1/projects/{project_id}` |
+| Test definitions | `/api/v1/test-cases`, `/api/v1/test-suites`, `/api/v1/test-plans` |
+| History and summary | `/api/v1/test-runs`, `/api/v1/dashboard/summary` |
+
+Access control, roles, filters, response semantics, and full endpoint methods are documented in [docs/api/stage-02.md](docs/api/stage-02.md).
+
+## Known limitations and roadmap
+
+Stored environment URLs are inert metadata; no API call triggers a network request to them. Stage 2 does not start test runs and does not evaluate steps as code or SQL. Demo content is synthetic. The frontend, UI/API/database/performance engines, background workers, AI integration, monitoring dashboards, CI/CD and deployment remain future stages. Public deployment is not enabled.

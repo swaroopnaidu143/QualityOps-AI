@@ -7,3 +7,5 @@ Configuration is read from the project-root `.env` using Pydantic Settings. Secr
 Alembic is the only application schema lifecycle mechanism. Do not call `metadata.create_all` from application startup. Test-environment URLs are data only; this stage contains no code that calls those URLs.
 
 Project delete is an archive operation setting status to `archived`. Database foreign keys and uniqueness constraints protect environment ownership and project slugs.
+
+Stage 2 adds stateless access JWTs backed by revocable PostgreSQL sessions, hashed refresh-token rotation, role and membership authorization, audit events, and versioned test-management records. See the [authentication architecture](authentication.md) and [database architecture](database.md). Stage 2 does not execute stored environment URLs or test steps.
