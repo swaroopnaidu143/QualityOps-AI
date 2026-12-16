@@ -1,5 +1,7 @@
 # QualityOps AI
 
+[Source on GitHub](https://github.com/swaroopnaidu143/QualityOpsAI) · [CI runs](https://github.com/swaroopnaidu143/QualityOpsAI/actions/workflows/qualityops-ci.yml)
+
 **QualityOps AI is a test automation, API validation, data quality, and infrastructure monitoring platform.** It brings test specifications, controlled test runs, failure evidence, and defect follow-up into one workspace.
 
 Built by Palli Satya Swaroop Naidu.

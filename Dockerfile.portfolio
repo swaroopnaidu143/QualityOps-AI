@@ -1,7 +1,7 @@
 FROM node:24-bookworm-slim AS web-build
 WORKDIR /web
 ENV VITE_API_BASE_URL=/api/v1
-ARG VITE_GITHUB_URL=""
+ARG VITE_GITHUB_URL="https://github.com/swaroopnaidu143/QualityOpsAI"
 ENV VITE_GITHUB_URL=$VITE_GITHUB_URL
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci

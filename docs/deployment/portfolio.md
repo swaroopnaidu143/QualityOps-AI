@@ -29,9 +29,11 @@ This creates a disabled seed identity when no administrator exists. Public self-
 
 ## Cost estimate and approval
 
-Railway's Hobby plan minimum is **US$5/month**. The pricing page lists approximately $10 per GB-month of RAM, $20 per vCPU-month, $0.15 per GB-month of volume, and $0.05 per GB of egress at current rates. A lightweight deployment averaging 0.55–0.9 GB of combined RAM, 0.03–0.10 vCPU, and around 1 GB of disk projects **roughly US$6–12/month before taxes or larger traffic**. This is an estimate from assumed usage, not a measured bill. Running workers or observability continuously raises costs. Set the workspace's spending controls before adding services. [Railway pricing](https://railway.com/pricing).
+Start by checking Free plan eligibility in the QualityOpsAI workspace. Railway lists a $0 monthly plan with $5 in included usage, services that wake on request, and limits of 1 vCPU, 0.5 GB RAM, and 0.5 GB of volume storage per service. Use one replica per service, Railway's generated HTTPS domain, and only the demo records. Verify memory, database size, wake-up behavior, and included usage before relying on Free for a public demo. [Railway pricing](https://railway.com/pricing).
 
-Repository publication and paid deployment require explicit approval. GitHub authentication succeeded for `swaroopnaidu143`, but the target repository was not found. After approval, create the separate repository, review the history secret scan, add the verified remote, and push. Verify the remote CI run before deploying.
+If the measured footprint or availability requirements exceed Free plan limits, Hobby starts at **US$5/month**. At an assumed 0.55–0.9 GB of combined average RAM, 0.03–0.10 vCPU, and about 1 GB of disk, budget **roughly US$6–12/month** before tax and additional traffic. Set the workspace spending controls to the approved limit before provisioning. Keep workers and observability local. [Railway pricing](https://railway.com/pricing).
+
+Verify GitHub Actions on the published commit before deploying. Create a new Railway project in a workspace with an approved spending limit and leave other projects untouched.
 
 ## Local image variants
 
