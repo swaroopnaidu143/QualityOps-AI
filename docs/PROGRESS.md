@@ -61,3 +61,16 @@ See [Stage 3 verification](../reports/setup/2026-12-16-stage3-verification.md), 
 - Verified 149 backend tests and 86% measured coverage. Real Linux workers persisted 38 API passes, 22 Chromium passes and 25 data-quality checks. Two controlled checkout failures produced one defect with two occurrences. The corrected checkout passed.
 - The live dispatcher handled cancellation and recovered an injected expired lease. Permission tests covered viewer and recruiter denial, engineer membership and cross-project evidence isolation.
 - Start workers with `./scripts/start-workers.ps1`. Run the authenticated checkout workflow with `./scripts/demo-execution.ps1`. See the [Stage 4 verification report](../reports/setup/2026-12-16T1318Z-stage4-verification.md).
+
+## Stage 5A
+
+- Added the local React landing page, sign-in, restricted recruiter demo, and executive dashboard with project and date filters, responsive navigation, and light and dark themes.
+- Added project scoped dashboard aggregates and restricted demo run history to synthetic records. Local demo seeding was verified twice and reused the seeded workspace on the second run.
+- Verified TypeScript, ESLint, Vite production build, 4 frontend unit tests, 3 targeted backend integration tests, and 5 live Chromium scenarios. Inspected five screenshots under artifacts/frontend-stage5a/.
+- Start both localhost services with scripts/start-frontend.ps1 -Demo.
+
+## Stage 5B
+
+- Added project-scoped test management, execution and evidence views, defects, Data Quality, and an administrator-only account directory. The recruiter demo exposes read-only sample pages and separate approved aggregates from recorded verification runs.
+- Data Quality uses a published snapshot exported from the reconciled Online Retail and rule reports. The dataset was not reimported.
+- TypeScript, ESLint, production build, four frontend unit tests, seven targeted backend tests, and three Chromium flows passed. The live database job returned 25 persisted results, with 21 passed and four historical rule findings. Desktop screenshots are in artifacts/frontend-stage5b/.

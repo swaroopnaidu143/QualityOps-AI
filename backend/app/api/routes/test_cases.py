@@ -196,3 +196,25 @@ def archive(
         request_id=getattr(request.state, "request_id", None),
     )
     db.commit()
+
+
+@router.get("/{case_id}/versions")
+def list_versions(
+    case_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(get_current_principal),
+    limit: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+):
+    row = get_case(case_id, db, principal)
+    scope = TestCaseVersion.test_case_id == row.id
+    rows = db.scalars(
+        select(TestCaseVersion).where(scope).order_by(TestCaseVersion.version.desc()).offset(offset).limit(limit)
+    )
+    return {
+        "items": [
+            {"version": version.version, "snapshot": version.snapshot, "recorded_at": version.created_at}
+            for version in rows
+        ],
+        "total": db.scalar(select(func.count()).select_from(TestCaseVersion).where(scope)),
+    }

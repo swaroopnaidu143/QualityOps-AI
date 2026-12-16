@@ -1,0 +1,60 @@
+{
+    "verification_date":  "2026-12-16",
+    "runs":  [
+                 {
+                     "engine":  "API",
+                     "checkpoint":  "Earlier verification",
+                     "recorded_at":  "2026-12-16T13:53:47.300968+05:30",
+                     "passed":  36,
+                     "failed":  2,
+                     "skipped":  0,
+                     "errors":  0,
+                     "duration_seconds":  2.517
+                 },
+                 {
+                     "engine":  "API",
+                     "checkpoint":  "Final verification",
+                     "recorded_at":  "2026-12-16T13:59:44.008711+05:30",
+                     "passed":  38,
+                     "failed":  0,
+                     "skipped":  0,
+                     "errors":  0,
+                     "duration_seconds":  3.013
+                 },
+                 {
+                     "engine":  "Browser",
+                     "checkpoint":  "Earlier verification",
+                     "recorded_at":  "2026-12-16T14:01:40.152890+05:30",
+                     "passed":  20,
+                     "failed":  2,
+                     "skipped":  0,
+                     "errors":  0,
+                     "duration_seconds":  30.975
+                 },
+                 {
+                     "engine":  "Browser",
+                     "checkpoint":  "Final verification",
+                     "recorded_at":  "2026-12-16T14:07:07.547166+05:30",
+                     "passed":  22,
+                     "failed":  0,
+                     "skipped":  0,
+                     "errors":  0,
+                     "duration_seconds":  25.885
+                 }
+             ],
+    "data_quality":  {
+                         "dataset":  "UCI Online Retail",
+                         "source_records":  541909,
+                         "rules":  25,
+                         "duplicate_groups":  4881,
+                         "duplicate_rows":  5270,
+                         "missing_customer_ids":  135080,
+                         "product_identifier_anomalies":  37,
+                         "negative_unit_prices":  2
+                     },
+    "checkout_example":  {
+                             "expected":  "800.00",
+                             "observed":  "900.00",
+                             "corrected":  "800.00"
+                         }
+}

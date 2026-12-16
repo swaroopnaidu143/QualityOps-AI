@@ -44,6 +44,7 @@ def summary(db, run):
         "suite_id": run.suite_id,
         "environment_id": run.environment_id,
         "status": run.status,
+        "engine_type": run.engine_type,
         "source": run.source,
         "is_synthetic": run.source == RunSource.SYNTHETIC,
         "created_at": run.created_at,
@@ -63,6 +64,8 @@ def list_runs(
     project_id: uuid.UUID | None = None,
     suite_id: uuid.UUID | None = None,
     status: RunStatus | None = None,
+    source: RunSource | None = None,
+    origin: str | None = Query(None, pattern="^(LOCAL_CLI|CELERY)$"),
     created_after: datetime | None = None,
     created_before: datetime | None = None,
     limit: int = Query(50, ge=1, le=100),
@@ -73,6 +76,8 @@ def list_runs(
     allowed = allowed_project_ids(db, principal)
     q, count = select(TestRun), select(func.count()).select_from(TestRun)
     conditions = []
+    if principal.is_demo:
+        conditions.append(TestRun.source == RunSource.SYNTHETIC)
     if allowed is not None:
         conditions.append(TestRun.project_id.in_(allowed))
     if project_id:
@@ -81,6 +86,10 @@ def list_runs(
         conditions.append(TestRun.suite_id == suite_id)
     if status:
         conditions.append(TestRun.status == status)
+    if source:
+        conditions.append(TestRun.source == source)
+    if origin:
+        conditions.append(TestRun.execution_origin == origin)
     if created_after:
         conditions.append(TestRun.created_at >= created_after)
     if created_before:
@@ -103,7 +112,7 @@ def get_run(
     principal: Principal = Depends(get_current_principal),
 ):
     run = db.get(TestRun, run_id)
-    if run is None:
+    if run is None or (principal.is_demo and run.source != RunSource.SYNTHETIC):
         raise HTTPException(404, "Run not found")
     ensure_project_access(db, principal, run.project_id)
     return summary(db, run)
@@ -118,7 +127,7 @@ def list_results(
     principal: Principal = Depends(get_current_principal),
 ):
     run = db.get(TestRun, run_id)
-    if run is None:
+    if run is None or (principal.is_demo and run.source != RunSource.SYNTHETIC):
         raise HTTPException(404, "Run not found")
     ensure_project_access(db, principal, run.project_id)
     q = select(TestResult).where(TestResult.test_run_id == run_id).order_by(TestResult.created_at)
@@ -140,6 +149,8 @@ def dashboard_summary(db: Session = Depends(get_db), principal: Principal = Depe
     q = select(TestRun)
     if allowed is not None:
         q = q.where(TestRun.project_id.in_(allowed))
+    if principal.is_demo:
+        q = q.where(TestRun.source == RunSource.SYNTHETIC)
     runs = list(db.scalars(q))
     metrics = [summary(db, r) for r in runs if r.engine_type not in {"CHECKOUT_DEFECT", "CHECKOUT_FIXED"}]
 

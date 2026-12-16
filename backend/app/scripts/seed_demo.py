@@ -1,9 +1,12 @@
 """Idempotently seed explicitly synthetic, isolated recruiter demo content."""
 
+import argparse
+import secrets
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
 
+from backend.app.auth.passwords import hash_password
 from backend.app.core.config import get_settings
 from backend.app.db.session import SessionLocal
 from backend.app.models.project import Project, ProjectStatus
@@ -34,13 +37,13 @@ SCENARIOS = [
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--local-service-owner", action="store_true", help="Use an inactive local demo seed identity")
+    args = parser.parse_args()
     settings = get_settings()
     if not settings.demo_enabled:
         raise SystemExit("Demo seeding requires DEMO_ENABLED=true in the local environment.")
     with SessionLocal() as db:
-        admin = db.scalar(select(User).where(User.role == UserRole.ADMIN, User.is_active.is_(True)).limit(1))
-        if admin is None:
-            raise SystemExit("Create an administrator before seeding demo data.")
         project = db.scalar(select(Project).where(Project.slug == settings.demo_project_slug))
         if project is not None:
             if not project.is_demo_visible:
@@ -60,6 +63,28 @@ def main():
             )
             db.add(project)
             db.flush()
+        owner = db.scalar(select(User).where(User.role == UserRole.ADMIN, User.is_active.is_(True)).limit(1))
+        if owner is None:
+            if (
+                not args.local_service_owner
+                or settings.app_env != "development"
+                or settings.postgres_host not in ("127.0.0.1", "localhost")
+            ):
+                raise SystemExit("Create an administrator before seeding demo data.")
+            email = "demo-seed@qualityops.invalid"
+            owner = db.scalar(select(User).where(User.email == email))
+            if owner is None:
+                owner = User(
+                    email=email,
+                    full_name="Demo seed service",
+                    role=UserRole.VIEWER,
+                    is_active=False,
+                    password_hash=hash_password(secrets.token_urlsafe(48)),
+                )
+                db.add(owner)
+                db.flush()
+            elif owner.is_active or owner.role != UserRole.VIEWER:
+                raise SystemExit("Local demo seed identity already exists with incompatible permissions.")
         environment = TestEnvironment(
             project_id=project.id,
             name="Controlled local demo",
@@ -81,7 +106,7 @@ def main():
                 name=name,
                 description="Synthetic demonstration specifications; no real systems are contacted.",
                 status=SuiteStatus.ACTIVE,
-                created_by=admin.id,
+                created_by=owner.id,
             )
             db.add(suite)
             suites[name] = suite
@@ -100,7 +125,7 @@ def main():
                 categories=[category.value],
                 automation_type=AutomationType.MANUAL,
                 status=TestCaseStatus.ACTIVE,
-                created_by=admin.id,
+                created_by=owner.id,
             )
             db.add(case)
             cases.append((case, category, index))
@@ -129,7 +154,7 @@ def main():
             status=PlanStatus.ACTIVE,
             start_date=datetime.now(UTC).date(),
             end_date=(datetime.now(UTC) + timedelta(days=7)).date(),
-            created_by=admin.id,
+            created_by=owner.id,
         )
         db.add(plan)
         db.flush()
@@ -140,7 +165,7 @@ def main():
             project_id=project.id,
             suite_id=suites[suite_names[0]].id,
             environment_id=environment.id,
-            triggered_by=admin.id,
+            triggered_by=owner.id,
             status=RunStatus.COMPLETED,
             source=RunSource.SYNTHETIC,
             started_at=datetime.now(UTC) - timedelta(minutes=1),
